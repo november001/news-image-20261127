@@ -5,9 +5,10 @@
 [![reward](https://make.fun/badge/news-image-20261127/november001/news-image-20261127/reward.svg)](https://make.fun/bounty/news-image-20261127?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261127)
 
 A program that draws one 1024x1024 image summing up the world news of Friday
-27 November 2026 as a newspaper front page: a masthead, region chips, six
-illustrated story cards with REPORTED / CLAIM / ONGOING labels, a numbers
-panel and twelve numbered briefs.
+27 November 2026 as a newspaper front page: a condensed masthead, region
+chips, a simplified world map with 22 numbered markers, seven drawn story
+cards with REPORTED / CLAIM / ONGOING labels, a numbers panel and fifteen
+numbered briefs.
 
 ## Run it
 
@@ -21,24 +22,28 @@ bytes on every run.
 
 ## What the image shows
 
-1. **Lead - the Strait of Hormuz stays shut.** Iran says the waterway remains
-   closed while the US naval blockade of Iranian ports holds and a tanker is
-   hit by a mine.
-2. **Ukraine.** Kyiv tests a laser weapon against drones while North Korea
-   halts arms shipments to Russia.
-3. **New Zealand.** The official election count leaves a hung parliament:
-   65 seats for the right bloc, 58 for the left, 7 centrist seats deciding,
-   66 needed to govern.
-4. **The Gulf.** The Jazan refinery blast kills one worker, a Kuwait drone
-   attack kills two Italians, the Saudi-led coalition strikes 50 Houthi
-   targets, and Houthi media report 11 civilians killed in Taiz.
-5. **Europe.** The EU budget summit fails; talks resume in December.
-6. **Markets.** Brent near 95 USD on supply fears; Wall Street higher on
-   Black Friday; the first weekly gain this month; OPEC meets on Sunday.
-7. **Tech.** Agence France-Presse is hit by a cyberattack and takes its
-   platform offline.
-8. **Ticker.** Trump says victory in Iran is at hand, Jamaica book a 2027
-   World Cup place, and oil washes ashore on UAE beaches.
+1. **Masthead and chips.** Friday 27 November 2026, a red deck line, and six
+   region chips counting 22 stories across Europe, the Middle East, Asia, the
+   Americas, Africa and the world.
+2. **The map.** A simplified world map whose numbered markers match the cards
+   and briefs, coloured by region, with leader lines where labels are nudged
+   apart. It is drawn, not traced: the coastlines are coarse polygons in the
+   source.
+3. **Seven cards**, each with a drawn scene, a place label, a confidence label
+   and a source line: the Kuwait drone attack that killed two Italians, the
+   IRGC claim that two tankers exploded near Hormuz, the EU budget summit that
+   ended in disarray, Zelenskyy's warning of a new grid strike, Estonia closing
+   its Russian crossings, the Egyptian highway crash that killed 31, and the
+   FedEx jet that ran off the Miami runway.
+4. **The day in numbers.** Four figures from the day: 2 Italians killed in
+   Kuwait, 50 Houthi targets hit per the Saudi-led coalition, 5 Estonian
+   crossings closing, 31 dead in Egypt.
+5. **Fifteen briefs** numbered 8 to 22: Belgrade's student candidate, the AFP
+   cyberattack, US storm flooding, Yemen, Pakistan's talks, Turkiye and Libya,
+   Baghdad, UN funding cuts, Thai mine runoff, Crimea, Ottawa, South Asia,
+   Riga drone warnings, Pyongyang and Marseille.
+6. **A method note** defining REPORTED, CLAIM and ONGOING, saying the scenes
+   are illustrations rather than photographs, and dating the compilation.
 
 ## Sources checked for 27 November 2026
 
