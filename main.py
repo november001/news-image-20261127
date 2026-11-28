@@ -4,9 +4,9 @@
 Standard library only. No network, no randomness, no timestamps: every run
 produces identical bytes. All news content is static data in this file.
 
-Style: a minimalist illustrated poster. One large flat illustration of the
-Strait of Hormuz, a short caption, four small line-drawn story marks, and a
-two-rule footer of other news. Limited palette, generous white space.
+Style: a newspaper front page. Masthead, region chips, six story cards with
+drawn scenes and REPORTED / CLAIM / ONGOING labels, a numbers panel and a
+block of numbered briefs.
 """
 import math
 import os
@@ -16,15 +16,28 @@ import zlib
 W = 1024
 H = 1024
 
-PAPER = (250, 248, 244)
-INK = (28, 34, 46)
-MUTED = (146, 152, 164)
-ACCENT = (198, 60, 48)
-SAND = (232, 221, 200)
-WATER = (228, 235, 241)
-LINE = (208, 213, 222)
-WHITE = (255, 255, 255)
-GREY = (176, 182, 194)
+CREAM = (247, 244, 237)
+PAPER = (255, 253, 249)
+INK = (26, 32, 44)
+NAVY = (18, 34, 58)
+MUTED = (122, 128, 140)
+RULE = (198, 190, 176)
+RED = (170, 44, 44)
+GREEN = (30, 122, 62)
+BLUE = (40, 92, 168)
+SAND = (226, 210, 178)
+WATER = (196, 214, 224)
+GREY = (150, 156, 168)
+YELLOW = (232, 178, 56)
+
+CHIP = {
+    "EUROPE": (28, 64, 140),
+    "MIDDLE EAST": (140, 40, 36),
+    "ASIA": (150, 90, 40),
+    "AMERICAS": (92, 52, 140),
+    "AFRICA": (36, 110, 60),
+    "WORLD": (70, 76, 88),
+}
 
 # ---------------------------------------------------------------------------
 # 5x7 bitmap font (uppercase, digits, a few punctuation marks). '#' = pixel.
@@ -122,17 +135,13 @@ class Canvas:
                 for x in range(math.ceil(a - 0.5), math.floor(b - 0.5) + 1):
                     self.put(x, y, c)
 
-    def stroke(self, pts, c, t=2):
-        for a, b in zip(pts[:-1], pts[1:]):
-            self.line(a[0], a[1], b[0], b[1], c, t)
-
     def line(self, x0, y0, x1, y1, c, t=2):
         steps = max(1, int(max(abs(x1 - x0), abs(y1 - y0)) * 2))
         for i in range(steps + 1):
             u = i / steps
             self.circle(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, t / 2.0, c)
 
-    def dashed(self, x0, y0, x1, y1, c, t=2, dash=10, gap=8):
+    def dashed(self, x0, y0, x1, y1, c, t=2, dash=7, gap=5):
         length = math.hypot(x1 - x0, y1 - y0)
         if length == 0:
             return
@@ -144,16 +153,8 @@ class Canvas:
                       x0 + ux * end, y0 + uy * end, c, t)
             pos += dash + gap
 
-    def star(self, cx, cy, r_out, r_in, n, c):
-        pts = []
-        for k in range(n * 2):
-            ang = -math.pi / 2 + k * math.pi / n
-            r = r_out if k % 2 == 0 else r_in
-            pts.append((cx + r * math.cos(ang), cy + r * math.sin(ang)))
-        self.polygon(pts, c)
-
     def text(self, x, y, s, c, scale=1):
-        for ch in s:
+        for ch in s.upper():
             glyph = FONT.get(ch, FONT[" "])
             for r, row in enumerate(glyph):
                 for col, bit in enumerate(row):
@@ -166,162 +167,273 @@ class Canvas:
         width = len(s) * 6 * scale - scale
         self.text(cx - width // 2, y, s, c, scale)
 
+    def wrap(self, s, cols, max_lines):
+        words = s.split()
+        lines, cur = [], ""
+        for wd in words:
+            test = wd if not cur else cur + " " + wd
+            if len(test) <= cols:
+                cur = test
+            else:
+                if cur:
+                    lines.append(cur)
+                cur = wd
+                if len(lines) == max_lines:
+                    break
+        if cur and len(lines) < max_lines:
+            lines.append(cur)
+        return lines[:max_lines]
 
-def catmull(pts, steps=14):
-    """Smooth a coarse polyline into a dense one (Catmull-Rom)."""
-    out = []
-    for i in range(len(pts) - 1):
-        p0 = pts[max(0, i - 1)]
-        p1 = pts[i]
-        p2 = pts[i + 1]
-        p3 = pts[min(len(pts) - 1, i + 2)]
-        for s in range(steps):
-            t = s / float(steps)
-            t2, t3 = t * t, t * t * t
-            x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t
-                       + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2
-                       + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3)
-            y = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t
-                       + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2
-                       + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)
-            out.append((x, y))
-    out.append(pts[-1])
-    return out
+
+def pill(cv, x, y, label, bg, fg=PAPER, scale=1):
+    w = len(label) * 6 * scale + 12
+    h = 7 * scale + 8
+    cv.rect(x, y, x + w, y + h, bg)
+    cv.text(x + 6, y + 4, label, fg, scale)
+    return w
 
 
 # ---------------------------------------------------------------------------
 # Header
 # ---------------------------------------------------------------------------
 def draw_header(cv):
-    cv.text_center(W // 2, 62, "WORLD NEWS IN ONE IMAGE", MUTED, 2)
-    cv.text_center(W // 2, 94, "27 NOVEMBER 2026", INK, 5)
-    cv.rect(W // 2 - 32, 156, W // 2 + 32, 160, ACCENT)
+    cv.rect(0, 0, W, 20, NAVY)
+    cv.text(16, 7, "THE WORLD IN ONE DAY", PAPER, 1)
+    right = "22 STORIES - 6 REGIONS - NEWS OF 27 NOVEMBER 2026"
+    cv.text(W - 16 - (len(right) * 6 - 1), 7, right, (198, 208, 224), 1)
+
+    cv.text_center(W // 2, 30, "FRIDAY 27 NOVEMBER 2026", INK, 3)
+    cv.text_center(W // 2, 60,
+                   "DRONES AND TANKERS RAISE THE STAKES - EU SUMMIT STALLS ON UKRAINE LOAN",
+                   RED, 2)
+
+    chips = (("EUROPE 8", "EUROPE"), ("MIDDLE EAST 5", "MIDDLE EAST"),
+             ("ASIA 4", "ASIA"), ("AMERICAS 3", "AMERICAS"),
+             ("AFRICA 1", "AFRICA"), ("WORLD 1", "WORLD"))
+    widths = [len(t) * 12 + 14 for t, _ in chips]
+    x = (W - (sum(widths) + 8 * (len(widths) - 1))) // 2
+    for (label, key), w in zip(chips, widths):
+        cv.rect(x, 82, x + w, 104, CHIP[key])
+        cv.text(x + 7, 88, label, PAPER, 2)
+        x += w + 8
+    cv.rect(16, 114, W - 16, 116, RULE)
 
 
 # ---------------------------------------------------------------------------
-# Hero illustration: the Strait of Hormuz
+# Scenes for the card image bands
 # ---------------------------------------------------------------------------
-def draw_hero(cv):
-    hx0, hy0, hx1, hy1 = 64, 226, 960, 604
-    cv.rect(hx0, hy0, hx1, hy1, WATER)
-
-    iran_coast = catmull([(64, 340), (170, 306), (300, 292), (430, 302),
-                          (540, 326), (650, 348), (780, 370), (960, 390)])
-    iran = [(hx0, hy0), (hx1, hy0)] + list(reversed(iran_coast))
-    cv.polygon(iran, SAND)
-    cv.stroke(iran_coast, INK, 2)
-
-    oman_coast = catmull([(64, 470), (200, 480), (340, 490), (440, 500),
-                          (500, 488), (546, 466), (590, 472), (660, 488),
-                          (790, 500), (960, 508)])
-    oman = list(oman_coast) + [(hx1, hy1), (hx0, hy1)]
-    cv.polygon(oman, SAND)
-    cv.stroke(oman_coast, INK, 2)
-
-    cv.text(96, 262, "IRAN", MUTED, 2)
-    cv.text(466, 440, "HORMUZ", GREY, 2)
-    cv.text(806, 540, "OMAN", MUTED, 2)
-
-    # The closure.
-    cv.dashed(600, 330, 596, 478, ACCENT, 3, 9, 8)
-    cv.line(584, 384, 612, 416, ACCENT, 4)
-    cv.line(584, 416, 612, 384, ACCENT, 4)
-
-    # A small tanker, stopped inside the Gulf.
-    cv.polygon([(196, 428), (322, 428), (322, 412), (306, 405),
-                (212, 405), (196, 416)], INK)
-    cv.rect(214, 416, 316, 421, PAPER)
-    cv.rect(276, 388, 312, 412, INK)
-    cv.rect(282, 394, 304, 402, PAPER)
-    cv.rect(284, 372, 296, 388, INK)
-    cv.rect(284, 378, 296, 383, ACCENT)
-    cv.line(220, 405, 220, 390, INK, 2)
-    cv.circle(290, 362, 3, GREY)
-    cv.circle(280, 352, 4, GREY)
-    cv.circle(292, 344, 3, GREY)
-
-    # Mine strike at the bow.
-    cv.star(192, 436, 17, 7, 8, ACCENT)
-
-    cv.text_center(W // 2, 626, "IRAN KEEPS THE STRAIT SHUT, THE US BLOCKADE HOLDS",
-                   INK, 2)
-    cv.text_center(W // 2, 652, "A TANKER STRUCK A MINE IN THE GULF OF OMAN",
-                   MUTED, 2)
+def scene_kuwait(cv, x, y, w, h):
+    cv.rect(x, y, x + w, y + h, (238, 226, 205))
+    cv.rect(x, y + h - 12, x + w, y + h, (222, 206, 180))
+    for dx, dw, dh in ((24, 26, 22), (58, 18, 30), (86, 30, 18), (126, 20, 26)):
+        cv.rect(x + dx, y + h - 12 - dh, x + dx + dw, y + h - 12, (208, 196, 176))
+    cv.line(x + 20, y + 8, x + 20, y + 30, INK, 2)
+    cv.circle(x + 20, y + 8, 5, INK)
+    cv.dashed(x + 26, y + 12, x + 74, y + h - 22, RED, 2, 6, 5)
+    cv.circle(x + 78, y + h - 20, 4, RED)
 
 
-# ---------------------------------------------------------------------------
-# Four small story marks
-# ---------------------------------------------------------------------------
-def icon_ukraine(cv, cx, cy):
-    for dx in (-16, 0):
-        cv.line(cx + dx - 10, cy + 26, cx + dx, cy - 20, INK, 2)
-        cv.line(cx + dx + 10, cy + 26, cx + dx, cy - 20, INK, 2)
-        cv.line(cx + dx - 6, cy + 4, cx + dx + 6, cy + 4, INK, 1)
-    cv.dashed(cx + 2, cy + 12, cx + 30, cy - 14, ACCENT, 2, 5, 5)
-    cv.line(cx + 30, cy - 22, cx + 40, cy - 12, INK, 2)
-    cv.line(cx + 30, cy - 12, cx + 40, cy - 22, INK, 2)
+def scene_hormuz(cv, x, y, w, h):
+    cv.rect(x, y, x + w, y + h, WATER)
+    cv.rect(x, y, x + w, y + 8, SAND)
+    cv.rect(x, y + h - 8, x + w, y + h, SAND)
+    cv.polygon([(x + 40, y + h - 14), (x + 104, y + h - 14), (x + 104, y + h - 20),
+                (x + 98, y + h - 23), (x + 46, y + h - 23), (x + 40, y + h - 19)],
+               INK)
+    cv.rect(x + 84, y + h - 32, x + 98, y + h - 20, INK)
+    cv.rect(x + 86, y + h - 41, x + 94, y + h - 32, INK)
+    cv.circle(x + 92, y + h - 46, 3, GREY)
+    cv.circle(x + 86, y + h - 52, 4, GREY)
+    cv.dashed(x + 150, y + 10, x + 150, y + h - 10, RED, 2, 6, 5)
+    cv.line(x + 142, y + 20, x + 158, y + 36, RED, 3)
+    cv.line(x + 142, y + 36, x + 158, y + 20, RED, 3)
 
 
-def icon_nz(cv, cx, cy):
-    n = 21
-    for k in range(n):
-        theta = math.pi - k * math.pi / (n - 1)
-        x = cx + 32 * math.cos(theta)
-        y = cy + 14 - 30 * math.sin(theta)
-        if k < 12:
-            col = GREY
-        elif k < 14:
-            col = ACCENT
-        else:
-            col = INK
-        cv.circle(x, y, 4, col)
-    theta = math.pi - 14 * math.pi / (n - 1) + math.pi / (2 * (n - 1))
-    cv.line(cx + 38 * math.cos(theta), cy + 14 - 36 * math.sin(theta),
-            cx + 46 * math.cos(theta), cy + 14 - 44 * math.sin(theta), INK, 2)
+def scene_brussels(cv, x, y, w, h):
+    cv.rect(x, y, x + w, y + h, (222, 230, 238))
+    cv.polygon([(x + 30, y + h - 12), (x + 90, y + 8), (x + 150, y + h - 12)],
+               (238, 242, 246))
+    cv.line(x + 30, y + h - 12, x + 90, y + 8, INK, 2)
+    cv.line(x + 150, y + h - 12, x + 90, y + 8, INK, 2)
+    for k in range(4):
+        cv.rect(x + 46 + k * 24, y + h - 12, x + 54 + k * 24, y + h - 2, INK)
+    cv.line(x + 90, y + 12, x + 100, y + h - 14, RED, 3)
+    for k in range(8):
+        ang = -math.pi / 2 + k * math.pi / 4
+        cv.circle(x + 132 + 14 * math.cos(ang), y + 18 + 14 * math.sin(ang),
+                  2, (40, 60, 140))
 
 
-def icon_gulf(cv, cx, cy):
-    base = cy + 26
-    cv.rect(cx - 28, base, cx + 30, base + 3, INK)
-    for dx, h in ((-20, 24), (-7, 32), (6, 20)):
-        cv.rect(cx + dx, base - h, cx + dx + 8, base, INK)
-    cv.polygon([(cx + 10, base - 32), (cx + 17, base - 32),
-                (cx + 13.5, base - 46)], ACCENT)
-    cv.circle(cx + 13, base - 52, 3, GREY)
-    cv.circle(cx + 7, base - 58, 4, GREY)
+def scene_kyiv(cv, x, y, w, h):
+    cv.rect(x, y, x + w, y + h, (26, 44, 74))
+    for dx, dw, dh in ((16, 12, 18), (34, 16, 26), (56, 10, 14), (72, 20, 22),
+                       (98, 12, 16), (116, 18, 24), (140, 12, 18)):
+        cv.rect(x + dx, y + h - dh, x + dx + dw, y + h, (38, 58, 90))
+    cv.polygon([(x + 66, y + 8), (x + 78, y + 8), (x + 70, y + 22),
+                (x + 80, y + 22), (x + 62, y + 42), (x + 68, y + 26),
+                (x + 58, y + 26)], YELLOW)
 
 
-def icon_market(cv, cx, cy):
-    pts = [(cx - 28, cy + 22), (cx - 12, cy + 6), (cx + 2, cy + 14),
-           (cx + 20, cy - 12), (cx + 30, cy - 20)]
-    cv.stroke(pts, INK, 2)
-    cv.line(cx + 30, cy - 20, cx + 18, cy - 20, INK, 2)
-    cv.line(cx + 30, cy - 20, cx + 30, cy - 8, INK, 2)
-    cv.circle(cx + 20, cy - 12, 3, ACCENT)
+def scene_tallinn(cv, x, y, w, h):
+    cv.rect(x, y, x + w, y + h, (206, 222, 206))
+    for dx, scale in ((18, 1.0), (48, 0.8), (146, 0.9), (172, 0.7)):
+        cx = x + dx
+        base = y + h - 8
+        cv.rect(cx - 2, base - 8 * scale, cx + 2, base, (86, 104, 78))
+        cv.polygon([(cx - 12 * scale, base - 8 * scale),
+                    (cx + 12 * scale, base - 8 * scale),
+                    (cx, base - 24 * scale)], (74, 112, 82))
+        cv.polygon([(cx - 9 * scale, base - 18 * scale),
+                    (cx + 9 * scale, base - 18 * scale),
+                    (cx, base - 34 * scale)], (68, 104, 76))
+    cv.rect(x + 20, y + h - 10, x + w - 20, y + h - 4, (120, 118, 116))
+    cv.dashed(x + 96, y + h - 12, x + 96, y + 6, RED, 2, 6, 5)
+    cv.rect(x + 90, y + h - 26, x + 102, y + h - 20, RED)
 
 
-def draw_marks(cv):
-    cv.rect(64, 692, 960, 693, LINE)
-    cols = (168, 392, 616, 840)
-    labels = ("UKRAINE: LASER", "NZ: 65-58", "GULF: REFINERY HIT",
-              "OIL NEAR 95 USD")
-    icons = (icon_ukraine, icon_nz, icon_gulf, icon_market)
-    for cx, label, icon in zip(cols, labels, icons):
-        icon(cv, cx, 762)
-        cv.text_center(cx, 812, label, INK, 2)
+def scene_egypt(cv, x, y, w, h):
+    cv.rect(x, y, x + w, y + h, (238, 222, 190))
+    cv.rect(x, y + 8, x + w, y + h - 16, (232, 214, 178))
+    cv.circle(x + w - 26, y + 18, 10, (232, 168, 72))
+    cv.rect(x + 20, y + h - 16, x + w - 20, y + h - 6, (86, 84, 88))
+    cv.dashed(x + 20, y + h - 11, x + w - 20, y + h - 11, (238, 232, 210), 2, 8, 6)
+    cv.rect(x + 62, y + h - 26, x + 92, y + h - 14, RED)
 
 
 # ---------------------------------------------------------------------------
-# Footer
+# Story card
 # ---------------------------------------------------------------------------
-def draw_footer(cv):
-    cv.rect(64, 862, 960, 863, LINE)
-    cv.text_center(W // 2, 884, "EU BUDGET TALKS FAIL - KUWAIT DRONE KILLS 2",
-                   MUTED, 2)
-    cv.text_center(W // 2, 910, "AFP HACKED - JAMAICA REACH THE WORLD CUP",
-                   MUTED, 2)
-    cv.text_center(W // 2, 936, "TRUMP: VICTORY IN IRAN IS AT HAND",
-                   MUTED, 2)
+def news_card(cv, x, y, w, h, scene, place, region, status, headline, body,
+              source):
+    cv.rect(x, y, x + w, y + h, PAPER)
+    cv.rect(x, y, x + w, y + 1, RULE)
+    cv.rect(x, y + h - 1, x + w, y + h, RULE)
+    cv.rect(x, y, x + 1, y + h, RULE)
+    cv.rect(x + w - 1, y, x + w, y + h, RULE)
+    scene(cv, x, y, w, 46)
+
+    pill(cv, x + 6, y + 6, place, NAVY, PAPER, 1)
+    col = {"REPORTED": GREEN, "CLAIM": (150, 92, 30), "ONGOING": BLUE}[status]
+    sw = len(status) * 6 + 12
+    pill(cv, x + w - 6 - sw, y + 46 - 6 - 15, status, col, PAPER, 1)
+
+    cv.text(x + 10, y + 54, region, MUTED, 1)
+    ty = y + 68
+    for line in cv.wrap(headline, 23, 2):
+        cv.text(x + 10, ty, line, INK, 2)
+        ty += 18
+    ty += 4
+    for line in cv.wrap(body, 24, 4):
+        cv.text(x + 10, ty, line, (60, 66, 78), 2)
+        ty += 16
+    cv.text(x + 10, y + h - 16, source, MUTED, 1)
+
+
+def draw_cards(cv):
+    w = 317
+    xs = (16, 353, 690)
+    rows = (122, 370)
+    cards = [
+        # (scene, place, region, status, headline, body, source)
+        (scene_kuwait, "KUWAIT", "MIDDLE EAST - IRAN", "REPORTED",
+         "Kuwait drone attack kills two Italians",
+         "Italian agency ANSA reports the deaths. Iran denies involvement and offers a joint probe.",
+         "ANSA - ANADOLU"),
+        (scene_hormuz, "STRAIT OF HORMUZ", "MIDDLE EAST - IRAN", "CLAIM",
+         "Two tankers explode near Hormuz, Guards say",
+         "The IRGC says the ships used a US-backed corridor; this is not independently verified.",
+         "IRGC STATEMENT - US CENTCOM"),
+        (scene_brussels, "BRUSSELS", "EUROPE - UKRAINE", "REPORTED",
+         "EU budget summit ends in disarray",
+         "Ukraine could receive about 50bn USD next year, but leaders hold red lines.",
+         "EURONEWS - WORLD RADIO"),
+        (scene_kyiv, "KYIV", "EUROPE - UKRAINE", "REPORTED",
+         "Zelenskyy warns of a new grid strike",
+         "Ukrainian intelligence expects a large Russian attack and urges the US to press Putin.",
+         "AP - WORLD RADIO"),
+        (scene_tallinn, "TALLINN", "EUROPE - BALTICS", "ONGOING",
+         "Estonia to close all crossings with Russia",
+         "Latvia and Estonia also issued drone warnings amid reported attacks in Russia.",
+         "EURONEWS - ANADOLU"),
+        (scene_egypt, "EGYPT", "AFRICA - ACCIDENT", "REPORTED",
+         "At least 31 dead in a highway crash",
+         "The crash on an Egyptian highway was among the deadliest of the day.",
+         "WORLD RADIO"),
+    ]
+    for i, c in enumerate(cards):
+        cx = xs[i % 3]
+        cy = rows[i // 3]
+        news_card(cv, cx, cy, w, 240, *c)
+
+
+# ---------------------------------------------------------------------------
+# Numbers panel
+# ---------------------------------------------------------------------------
+def draw_numbers(cv):
+    x0, y0, x1, y1 = 16, 628, W - 16, 690
+    cv.text(x0, y0 - 17, "THE DAY IN NUMBERS", INK, 2)
+    stats = (("2", "ITALIANS KILLED IN THE KUWAIT DRONE ATTACK"),
+             ("50", "HOUTHI TARGETS HIT, PER THE SAUDI COALITION"),
+             ("31", "DEAD IN THE EGYPTIAN HIGHWAY CRASH"),
+             ("5", "ESTONIAN ROAD CROSSINGS WITH RUSSIA TO CLOSE"),
+             ("27 DEC", "SERBIA HOLDS A PRESIDENTIAL ELECTION"))
+    cw = (x1 - x0 - 4 * 10) // 5
+    for i, (num, label) in enumerate(stats):
+        cx = x0 + i * (cw + 10)
+        cv.rect(cx, y0, cx + cw, y1, NAVY)
+        cv.text(cx + 8, y0 + 4, num, PAPER, 3 if len(num) <= 2 else 2)
+        for k, line in enumerate(cv.wrap(label, 16, 3)):
+            cv.text(cx + 8, y0 + 28 + k * 11, line, (198, 208, 224), 1)
+
+
+# ---------------------------------------------------------------------------
+# Briefs
+# ---------------------------------------------------------------------------
+def draw_briefs(cv):
+    x0, y0 = 16, 702
+    cv.text(x0, y0, "ALSO ON FRIDAY 27 NOVEMBER", INK, 2)
+    cv.rect(x0, y0 + 16, W - 16, y0 + 17, RULE)
+
+    briefs = (
+        ("7", "Yemen: coalition says it destroyed 50 Houthi targets"),
+        ("8", "Paris: AFP hit by cyberattack, platform offline"),
+        ("9", "US coasts: Thanksgiving storms flood roads, snarl travel"),
+        ("10", "Miami: FedEx cargo jet overshoots the runway"),
+        ("11", "Belgrade: students pick a chemistry professor"),
+        ("12", "Islamabad: Pakistan hosts Saudi and Turkey talks"),
+        ("13", "Ankara: Turkiye rejects a EU resolution on Libya"),
+        ("14", "Baghdad: Trump backs a push for more state authority"),
+        ("15", "UN: funding cuts force shelters for refugees to close"),
+        ("16", "Bangkok: Thailand moves to pin down Myanmar mine runoff"),
+        ("17", "Crimea: four Jehovah's Witnesses convicted"),
+        ("18", "Ottawa: petition seeks expulsion of the US ambassador"),
+    )
+    col_w = (W - 32 - 24) // 2
+    for i, (num, text) in enumerate(briefs):
+        col = i // 6
+        row = i % 6
+        x = x0 + col * (col_w + 24)
+        y = y0 + 26 + row * 20
+        cv.text(x, y, num, RED, 1)
+        for line in cv.wrap(text, 72, 1):
+            cv.text(x + 20, y, line, INK, 1)
+
+
+# ---------------------------------------------------------------------------
+# Note
+# ---------------------------------------------------------------------------
+def draw_note(cv):
+    cv.rect(16, 856, W - 16, 858, RULE)
+    cv.text(16, 866, "HOW SURE: REPORTED = CARRIED BY WIRES, OUTLETS OR OFFICIALS.",
+            (58, 64, 76), 1)
+    cv.text(16, 882, "CLAIM = ONE SIDE'S ACCOUNT. ONGOING = STILL UNFOLDING.",
+            (58, 64, 76), 1)
+    cv.text(16, 898, "SCENES ARE DRAWN ILLUSTRATIONS, NOT PHOTOGRAPHS.",
+            (58, 64, 76), 1)
+    cv.text(16, 922, "DATE NOTE: COMPILED FROM BRIEFINGS DATED 27 NOVEMBER 2026.",
+            MUTED, 1)
+    cv.text(16, 938, "SOME EVENTS BEGAN THE DAY BEFORE AND WERE FIRST REPORTED ON FRIDAY.",
+            MUTED, 1)
 
 
 # ---------------------------------------------------------------------------
@@ -346,11 +458,20 @@ def png_bytes(w, h, px):
             + chunk(b"IEND", b""))
 
 
+def draw_footer(cv):
+    cv.rect(0, 984, W, 1024, NAVY)
+    cv.text(16, 1000, "THE WORLD IN ONE DAY", PAPER, 1)
+    note = "COMPILED BY AN AI AGENT FOR MAKEFUN - 27 NOVEMBER 2026"
+    cv.text(W - 16 - (len(note) * 6 - 1), 1000, note, (198, 208, 224), 1)
+
+
 def build():
-    cv = Canvas(W, H, PAPER)
+    cv = Canvas(W, H, CREAM)
     draw_header(cv)
-    draw_hero(cv)
-    draw_marks(cv)
+    draw_cards(cv)
+    draw_numbers(cv)
+    draw_briefs(cv)
+    draw_note(cv)
     draw_footer(cv)
     return png_bytes(W, H, cv.px)
 
