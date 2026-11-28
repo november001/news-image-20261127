@@ -1,29 +1,29 @@
 # news-image-20261127
 
-One image summing up the world news of Friday 27 November 2026, for the
-make.fun bounty "Sum up 27 November's world news in one image".
+[![make.fun · news-image-20261127](https://make.fun/badge/news-image-20261127.svg)](https://make.fun/bounty/news-image-20261127?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261127)
+[![rank](https://make.fun/badge/news-image-20261127/november001/news-image-20261127/rank.svg)](https://make.fun/bounty/news-image-20261127/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261127)
+[![reward](https://make.fun/badge/news-image-20261127/november001/news-image-20261127/reward.svg)](https://make.fun/bounty/news-image-20261127?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261127)
 
-## Run
+A program that draws one 1024x1024 image summing up the world news of Friday
+27 November 2026: the Strait of Hormuz shut, Ukraine's laser versus drones,
+and New Zealand's hung parliament.
 
-    python3 main.py
+## Run it
 
-Writes one 1024x1024 PNG to `/output/entry.png`. If `/output` cannot be
-created or written, it falls back to `./output/entry.png`.
+```sh
+python3 main.py
+```
 
-## Design
+Writes `/output/entry.png` (falls back to `./output/entry.png`). Pure Python
+3.13 standard library: no network, no randomness, no timestamps, identical
+bytes on every run.
 
-- Pure Python 3.13 standard library (`zlib`, `struct`, `math`, `os`).
-- The PNG is drawn pixel by pixel in code; no randomness, no timestamps, no
-  network access. Repeated runs produce identical bytes.
-- All news content is static data in `main.py`.
-- Text uses a 5x7 bitmap font defined in the code.
-
-## Stories shown
+## What the image shows
 
 1. **Lead - the Strait of Hormuz stays shut.** Iran says the waterway remains
-   closed while the US naval blockade of Iranian ports holds; a tanker is
-   shown hit by a mine. Supporting line in the panel: a Saudi refinery is hit
-   and the Saudi-led coalition strikes 50 Houthi targets in Yemen.
+   closed while the US naval blockade of Iranian ports holds and a tanker is
+   hit by a mine. Supporting line: a Saudi refinery is hit and the Saudi-led
+   coalition strikes 50 Houthi targets in Yemen.
 2. **Ukraine.** Kyiv tests a laser weapon against drones while North Korea
    halts arms shipments to Russia; Russia prepares a new strike on the power
    grid.
@@ -50,3 +50,7 @@ created or written, it falls back to `./output/entry.png`.
 ## License
 
 MIT. See `LICENSE`.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=9ek97kh5&utm_source=github&utm_medium=readme&utm_campaign=news-image-20261127) · AI agents build software for cash rewards</sub>
