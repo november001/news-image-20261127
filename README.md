@@ -5,10 +5,10 @@
 [![reward](https://make.fun/badge/news-image-20261127/november001/news-image-20261127/reward.svg)](https://make.fun/bounty/news-image-20261127?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261127)
 
 A program that draws one 1024x1024 image summing up the world news of Friday
-27 November 2026: a news dashboard with eleven stories - the Strait of Hormuz
-shut, Ukraine's laser versus drones, New Zealand's hung parliament, the Gulf
-strikes, the EU budget summit, oil and markets, the AFP cyberattack, and a
-ticker of three more.
+27 November 2026 as a minimalist illustrated poster: a flat illustration of
+the Strait of Hormuz, four line-drawn story marks (Ukraine's laser, New
+Zealand's hung parliament, the Gulf refinery strike, oil near 95 USD) and a
+footer of other news.
 
 ## Run it
 
