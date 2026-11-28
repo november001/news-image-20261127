@@ -5,10 +5,9 @@
 [![reward](https://make.fun/badge/news-image-20261127/november001/news-image-20261127/reward.svg)](https://make.fun/bounty/news-image-20261127?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261127)
 
 A program that draws one 1024x1024 image summing up the world news of Friday
-27 November 2026 as a newspaper front page: a condensed masthead, region
-chips, a simplified world map with 22 numbered markers, seven drawn story
-cards with REPORTED / CLAIM / ONGOING labels, a numbers panel and fifteen
-numbered briefs.
+27 November 2026 as a dense newspaper front page: 44 stories across 12 regions,
+with real vector lettering, a world map of 44 dots, eight illustrated cards,
+five figures, a four-part day strip and 36 numbered briefs.
 
 ## Run it
 
@@ -18,49 +17,50 @@ python3 main.py
 
 Writes `/output/entry.png` (falls back to `./output/entry.png`). Pure Python
 3.13 standard library: no network, no randomness, no timestamps, identical
-bytes on every run.
+bytes on every run. The page is drawn at 2x and box-filtered down, so the
+antialiasing is deterministic too. Lettering uses two embedded public-domain
+Hershey stroke fonts; no system fonts or image libraries are needed.
 
 ## What the image shows
 
-1. **Masthead and chips.** Friday 27 November 2026, a red deck line, and six
-   region chips counting 22 stories across Europe, the Middle East, Asia, the
-   Americas, Africa and the world.
-2. **The map.** A simplified world map whose numbered markers match the cards
-   and briefs, coloured by region, with leader lines where labels are nudged
-   apart. It is drawn, not traced: the coastlines are coarse polygons in the
-   source.
-3. **Seven cards**, each with a drawn scene, a place label, a confidence label
-   and a source line: the Kuwait drone attack that killed two Italians, the
-   IRGC claim that two tankers exploded near Hormuz, the EU budget summit that
-   ended in disarray, Zelenskyy's warning of a new grid strike, Estonia closing
-   its Russian crossings, the Egyptian highway crash that killed 31, and the
-   FedEx jet that ran off the Miami runway.
-4. **The day in numbers.** Four figures from the day: 2 Italians killed in
-   Kuwait, 50 Houthi targets hit per the Saudi-led coalition, 5 Estonian
-   crossings closing, 31 dead in Egypt.
-5. **Fifteen briefs** numbered 8 to 22: Belgrade's student candidate, the AFP
-   cyberattack, US storm flooding, Yemen, Pakistan's talks, Turkiye and Libya,
-   Baghdad, UN funding cuts, Thai mine runoff, Crimea, Ottawa, South Asia,
-   Riga drone warnings, Pyongyang and Marseille.
-6. **A method note** defining REPORTED, CLAIM and ONGOING, saying the scenes
-   are illustrations rather than photographs, and dating the compilation.
+1. **Masthead, deck and date check.** A large vector date line, a red two-line
+   deck, and a stamp saying every item below is dated 27 November 2026.
+2. **Twelve region chips** in two rows: Europe 7, Middle East 5, Africa 5,
+   South Asia 3, East Asia 4, Southeast Asia 3, Central Asia 2, North America 3,
+   Latin America 4, Oceania 3, Arctic 1 and World 4.
+3. **The map.** A coarse polygon world map with one dot per story, coloured by
+   region. The eight drawn stories carry numbered markers; leader lines keep
+   crowded markers apart.
+4. **Eight cards**, each with a drawn scene, place label, REPORTED / CLAIM /
+   ONGOING label, headline, body and source: Kuwait's drone attack, the US
+   disabling the Pacific Archer, Brussels' budget summit, Kyiv's grid warning,
+   Jazan's refinery strike, Egypt's highway crash, Miami's runway overshoot and
+   Shanghai's stock surge.
+5. **The day in numbers.** 2 Italians killed in Kuwait, 158 ships turned back
+   by the US blockade, Shanghai +3.7%, 31 dead in Egypt, and 12,120 confirmed
+   Ebola cases in DR Congo.
+6. **The day in four moves.** An overnight/morning/afternoon/evening reading of
+   Kuwait, Brussels, Shanghai and the Pacific Archer report.
+7. **36 briefs** numbered 9 to 44, from Tallinn, Belgrade and Tehran to
+   Buenos Aires, Wellington, the Arctic and global markets.
+8. **A method note** defining REPORTED, CLAIM and ONGOING, saying the scenes
+   are drawn rather than photographed, and dating the compilation.
 
 ## Sources checked for 27 November 2026
 
-- Strait of Hormuz and the blockade: CBS News live coverage, 27 Nov 2026;
-  Iran International, 27 Nov 2026; Al Jazeera live blog, 27 Nov 2026.
-- Saudi refinery and Yemen strikes: Gulf News live coverage, 27 Nov 2026;
-  Anadolu Agency morning briefing, 27 Nov 2026.
-- Brent crude at a month high: Reuters, 27 Nov 2026.
-- Ukraine laser and North Korea: The Guardian Ukraine war briefing, 27 Nov
-  2026; Euronews, 27 Nov 2026.
-- New Zealand official count: RNZ, 27 Nov 2026; Reuters, 27 Nov 2026.
-- Kuwait drone attack: CNBC, 27 Nov 2026; Gulf News, 27 Nov 2026.
-- EU budget summit: Euronews and CNBC, 27 Nov 2026.
-- AFP cyberattack: Anadolu Agency morning briefing, 27 Nov 2026.
-- Yemen strike: Al Jazeera, 27 Nov 2026 (Houthi-affiliated media).
-- Jamaica World Cup place: Reuters, 27 Nov 2026.
-- Oil on UAE beaches: NPR, 27 Nov 2026.
+- Gulf blockade and Pacific Archer: CENTCOM release, 27 Nov 2026; Reuters,
+  Iran International and CBS News, 27 Nov 2026.
+- Kuwait drone attack and Iran's response: ANSA, Anadolu and Gulf News,
+  27 Nov 2026.
+- Jazan refinery, Houthi targets and oil: SPA, Reuters and Gulf News,
+  27 Nov 2026.
+- EU budget summit: Euronews and Anadolu, 27 Nov 2026.
+- China stocks: Reuters and Bloomberg, 27 Nov 2026.
+- SpaceX Starmind approval: BBC, FCC reporting and NASASpaceFlight,
+  26-27 Nov 2026.
+- Macy's parade, New Zealand election, Argentina, Venezuela, Colombia, Mexico,
+  Africa, Central Asia, Oceania and Arctic: wire reports and regional outlets
+  dated 27 Nov 2026.
 
 ## License
 
